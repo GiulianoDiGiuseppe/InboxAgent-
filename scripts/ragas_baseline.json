@@ -1,0 +1,117 @@
+{
+  "timestamp": "2026-06-12T13:56:21.695665+00:00",
+  "ragas_version": "0.4.3",
+  "embedding_model": "all-MiniLM-L6-v2",
+  "judge_model": "claude-haiku-4-5-20251001",
+  "n_test_cases": 8,
+  "analyzer": {
+    "intent_accuracy": 0.625,
+    "risk_accuracy": 0.875,
+    "task_f1": 0.5,
+    "calendar_f1": 1.0
+  },
+  "draft_rag": {
+    "faithfulness": 0.69,
+    "answer_relevancy": 0.523,
+    "context_precision": 0.481,
+    "context_recall": 0.722
+  },
+  "cases": [
+    {
+      "id": "tc-001",
+      "label": "Commercial proposal — known contact",
+      "expected_intent": "action_required",
+      "actual_intent": "action_required",
+      "intent_correct": true,
+      "risk_correct": true,
+      "draft_len": 571,
+      "n_contexts": 4,
+      "analyzer_error": null,
+      "draft_error": null
+    },
+    {
+      "id": "tc-002",
+      "label": "Meeting request — known contact",
+      "expected_intent": "action_required",
+      "actual_intent": "action_required",
+      "intent_correct": true,
+      "risk_correct": true,
+      "draft_len": 278,
+      "n_contexts": 2,
+      "analyzer_error": null,
+      "draft_error": null
+    },
+    {
+      "id": "tc-003",
+      "label": "Critical bug report",
+      "expected_intent": "task",
+      "actual_intent": "action_required",
+      "intent_correct": false,
+      "risk_correct": true,
+      "draft_len": 407,
+      "n_contexts": 4,
+      "analyzer_error": null,
+      "draft_error": null
+    },
+    {
+      "id": "tc-004",
+      "label": "Invoice receipt — unknown sender",
+      "expected_intent": "fyi",
+      "actual_intent": "task",
+      "intent_correct": false,
+      "risk_correct": true,
+      "draft_len": 259,
+      "n_contexts": 3,
+      "analyzer_error": null,
+      "draft_error": null
+    },
+    {
+      "id": "tc-005",
+      "label": "Phishing attempt — high risk",
+      "expected_intent": "suspicious",
+      "actual_intent": "suspicious",
+      "intent_correct": true,
+      "risk_correct": true,
+      "draft_len": 0,
+      "n_contexts": 0,
+      "analyzer_error": null,
+      "draft_error": null
+    },
+    {
+      "id": "tc-006",
+      "label": "Follow-up on ERP proposal",
+      "expected_intent": "action_required",
+      "actual_intent": "action_required",
+      "intent_correct": true,
+      "risk_correct": true,
+      "draft_len": 664,
+      "n_contexts": 4,
+      "analyzer_error": null,
+      "draft_error": null
+    },
+    {
+      "id": "tc-007",
+      "label": "Conference invitation — calendar event",
+      "expected_intent": "calendar",
+      "actual_intent": "calendar",
+      "intent_correct": true,
+      "risk_correct": true,
+      "draft_len": 560,
+      "n_contexts": 3,
+      "analyzer_error": null,
+      "draft_error": null
+    },
+    {
+      "id": "tc-008",
+      "label": "Newsletter spam",
+      "expected_intent": "spam",
+      "actual_intent": "fyi",
+      "intent_correct": false,
+      "risk_correct": false,
+      "draft_len": 0,
+      "n_contexts": 0,
+      "analyzer_error": null,
+      "draft_error": null
+    }
+  ]
+}

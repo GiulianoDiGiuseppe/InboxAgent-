@@ -1,0 +1,30 @@
+# Secrets — mai committare
+.env
+secrets/
+secrets/credentials.json
+secrets/token.json
+
+# Dati persistenti
+data/
+attachments/
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+dist/
+build/
+
+# Jupyter
+.ipynb_checkpoints/
+notebooks/.ipynb_checkpoints/
+
+# Docker volumes
+redis_data/
+chroma_data/
+
+# OS
+.DS_Store
+Thumbs.db

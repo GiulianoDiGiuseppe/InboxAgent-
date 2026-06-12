@@ -1,0 +1,158 @@
+services:
+  redis:
+    image: redis/redis-stack-server:latest
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  chromadb:
+    image: chromadb/chroma:latest
+    ports:
+      - "8000:8000"
+    volumes:
+      - chroma_data:/chroma/chroma
+    environment:
+      - CHROMA_SERVER_HOST=0.0.0.0
+    healthcheck:
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/localhost/8000"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  postgres:
+    image: postgres:16-alpine
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    environment:
+      POSTGRES_DB: agentmail
+      POSTGRES_USER: agentmail
+      POSTGRES_PASSWORD: agentmail
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U agentmail"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  poller:
+    build:
+      context: .
+      dockerfile: poller/Dockerfile
+    env_file: .env
+    environment:
+      # Docker-network hostnames (override host-oriented values in .env)
+      - REDIS_URL=redis://redis:6379
+    ports:
+      - "8080:8080"
+    volumes:
+      - ./secrets:/secrets
+      - attachments:/attachments
+    depends_on:
+      redis:
+        condition: service_healthy
+    restart: on-failure
+
+  pipeline:
+    build:
+      context: .
+      dockerfile: pipeline/Dockerfile
+    env_file: .env
+    ports:
+      - "8081:8081"
+    environment:
+      # Docker-network hostnames (override host-oriented values in .env)
+      - REDIS_URL=redis://redis:6379
+      - CHROMA_HOST=chromadb
+      # - EMBEDDING_DEVICE=cuda
+    volumes:
+      - ./secrets:/secrets:ro
+      - attachments:/attachments
+      - ./data/enron/emails_sample.csv:/data/enron/emails_sample.csv:ro
+    depends_on:
+      redis:
+        condition: service_healthy
+      chromadb:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
+    # deploy:
+    #   resources:
+    #     reservations:
+    #       devices:
+    #         - driver: nvidia
+    #           count: all
+    #           capabilities: [gpu]
+    restart: on-failure
+
+  hitl:
+    build:
+      context: .
+      dockerfile: hitl/Dockerfile
+    env_file: .env
+    environment:
+      # Docker-network hostnames (override host-oriented values in .env)
+      - REDIS_URL=redis://redis:6379
+      - CHROMA_HOST=chromadb
+    ports:
+      - "8501:8501"
+    depends_on:
+      redis:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
+    restart: on-failure
+
+  # ── Enron loader (run once, then stop) ──────────────────────────────────────
+  # Full seed (two steps — received_emails must be seeded separately to avoid double-reset):
+  #   docker compose --profile loader run --rm -e EMBEDDING_DEVICE=cpu loader
+  #   docker compose --profile loader run --rm -e EMBEDDING_DEVICE=cpu loader \
+  #     python /app/scripts/load_enron.py --received --limit 300
+  #
+  # Options via override command:
+  #   --chroma    seed sent_emails, resolved_threads, facts
+  #   --received  seed received_emails (run without --reset after --chroma)
+  #   --postgres  seed PostgreSQL contacts
+  #   --publish   publish to Redis Stream
+  #   --limit N   override row limit (default 300)
+  loader:
+    build:
+      context: .
+      dockerfile: pipeline/Dockerfile
+    env_file: .env
+    command: python /app/scripts/load_enron.py --chroma --postgres --limit 300 --reset
+    environment:
+      # Docker-network hostnames (override host-oriented values in .env)
+      - REDIS_URL=redis://redis:6379
+      - CHROMA_HOST=chromadb
+      # - EMBEDDING_DEVICE=cuda
+    volumes:
+      - ./secrets:/secrets:ro
+      - ./data/enron/emails_sample.csv:/data/enron/emails_sample.csv:ro
+    depends_on:
+      chromadb:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
+    # deploy:
+    #   resources:
+    #     reservations:
+    #       devices:
+    #         - driver: nvidia
+    #           count: all
+    #           capabilities: [gpu]
+    profiles:
+      - loader
+    restart: "no"
+
+volumes:
+  redis_data:
+  chroma_data:
+  postgres_data:
+  attachments:
